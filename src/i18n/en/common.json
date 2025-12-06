@@ -1,0 +1,13 @@
+{
+  "errors": {
+    "username_length": "Username must be 3–30 characters long",
+    "password_length": "Password must be 3–30 characters long",
+    "email_or_phone_already_rigistered": "This email or phone number is already registered!",
+    "email_or_password_incorrect": "Incorrect email or password!",
+    "access_denied": "Access denied. Please log in again.",
+    "this_account_is_banned_until": "This account is banned until: ",
+    "enter_verification_code": "Enter the verification code sent to your email",
+    "verification_code_mismatch": "Incorrect verification code",
+    "try_again_later": "Please wait a minute before requesting a new verification code."
+  }
+}

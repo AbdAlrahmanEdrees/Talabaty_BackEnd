@@ -1,0 +1,184 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider   = "prisma-client"
+  output     = "../generated/prisma"
+  engineType = "binary" // Forces CJS-compatible output
+}
+
+datasource db {
+  provider = "postgresql"
+  // url      = env("DATABASE_URL") // Assuming you uncomment this line for execution
+}
+
+//################################################################################################################
+//################################################################################################################
+//###########################################       Users         ################################################
+//################################################################################################################
+//################################################################################################################
+model User {
+  id                        String             @id @default(uuid())
+  name                      String
+  email                     String             @unique // prisma creates unique index automatically
+  phone                     String             @unique
+  approvalStatus            UserApprovalStatus @default(NOT_VERIFIED) @map("user_approval_status")
+  type                      UserType           @default(CUSTOMER) @map("user_type")
+  verificationCode          Int?               @map("verification_code")
+  verificationCodeExpiresAt DateTime?          @map("verification_code_expires_at")
+  hashedPassword            String             @map("hashed_password")
+  hashedRt                  String?            @map("hashed_rt")
+  banEndsAt                 DateTime?          @map("ban_ends_at")
+  createdAt                 DateTime           @default(now()) @map("created_at")
+  updatedAt                 DateTime           @updatedAt() @map("updated_at")
+
+  // Relationships
+  customerOrders   Order[]         @relation("CustomerOrders") // Orders placed by this user
+  driverOrders     Order[]         @relation("DriverOrders") // Orders delivered by this user
+  sentMessages     Message[]       @relation("SentMessages")
+  receivedMessages Message[]       @relation("ReceivedMessages")
+  advertisements   Advertisement[] // Advertisements posted by this user (Admin)
+
+  @@map("users")
+}
+
+enum UserApprovalStatus {
+  NOT_VERIFIED
+  VERIFIED
+  BANNED
+
+  @@map("user_approval_status")
+}
+
+enum UserType {
+  CUSTOMER
+  DRIVER
+  ADMIN
+  SUPER_ADMIN
+
+  @@map("user_type")
+}
+
+//################################################################################################################
+//################################################################################################################
+//###########################################       Orders        ################################################
+//################################################################################################################
+//################################################################################################################
+model Order {
+  orderId String @id @default(uuid()) @map("order_id")
+
+  // Foreign Keys (FKs)
+  customerId String  @map("customer_id")
+  driverId   String? @map("driver_id") // Nullable
+
+  // Fields
+  state     OrderState @default(REQUESTED)
+  latitude  Float
+  longitude Float
+  text      String?
+  createdAt DateTime   @default(now()) @map("created_at")
+  editedAt  DateTime   @updatedAt() @map("edited_at")
+
+  // Relationships
+  // If Customer is deleted, Order is deleted. (CASCADE)
+  customer User      @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Cascade)
+  // If Driver is deleted, the driverId field is set to NULL. (SET NULL)
+  driver   User?     @relation("DriverOrders", fields: [driverId], references: [id], onDelete: SetNull)
+  messages Message[]
+
+  @@index([customerId]) // Indexing the customer FK for faster lookup
+  @@index([driverId]) // Indexing the driver FK for faster lookup
+  @@map("orders")
+}
+
+enum OrderState {
+  REQUESTED
+  UNDER_WAY
+  COMPLETED
+
+  @@map("order_state")
+}
+
+//################################################################################################################
+//################################################################################################################
+//###########################################       Messages      ################################################
+//################################################################################################################
+//################################################################################################################
+model Message {
+  messageId String @id @default(uuid()) @map("message_id")
+
+  // Foreign Keys (FKs)
+  senderId   String  @map("sender_id")
+  receiverId String  @map("receiver_id")
+  orderId    String? @map("order_id") // Nullable FK to Orders
+
+  // Fields
+  text        String
+  isFromAdmin Boolean  @default(false) @map("is_from_admin")
+  isSeen      Boolean  @default(false) @map("is_seen")
+  isSent      Boolean  @default(false) @map("is_sent")
+  isReceived  Boolean  @default(false) @map("is_received")
+  sentAt      DateTime @default(now()) @map("sent_at")
+
+  // Relationships
+  // If Sender is deleted, the Message is deleted. (CASCADE)
+  sender   User   @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  // If Receiver is deleted, the Message is deleted. (CASCADE)
+  receiver User   @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  // If Order is deleted, the Message is deleted. (CASCADE)
+  order    Order? @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@index([orderId,sentAt])
+  @@map("messages")
+}
+
+//################################################################################################################
+//################################################################################################################
+//###########################################     Advertisements    ##############################################
+//################################################################################################################
+//################################################################################################################
+model Advertisement {
+  adId String @id @default(uuid()) @map("ad_id")
+
+  // Foreign Key (FK)
+  adminId String @map("admin_id") // FK to User (UserType must be ADMIN or SUPER_ADMIN)
+
+  // Fields
+  importance Int
+  text       String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt() @map("updated_at")
+
+  // Relationships
+  // If Admin is deleted, the Advertisement and its related images are deleted. (CASCADE)
+  admin  User      @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  images AdImage[]
+
+  @@index([adminId])
+  @@map("advertisements")
+}
+
+//################################################################################################################
+//################################################################################################################
+//###########################################       AdImages      ################################################
+//################################################################################################################
+//################################################################################################################
+model AdImage {
+  imageId String @id @default(uuid()) @map("image_id")
+
+  // Foreign Key (FK)
+  adId String @map("ad_id")
+
+  // Fields
+  urlPath String @map("url_path")
+
+  // Relationships
+  // If Advertisement is deleted, the AdImage is deleted. (CASCADE)
+  advertisement Advertisement @relation(fields: [adId], references: [adId], onDelete: Cascade)
+
+  @@index([adId])
+  @@map("ad_images")
+}

@@ -1,0 +1,13 @@
+{
+  "errors": {
+    "username_length": "يجب أن يكون اسم المستخدم بين 3 و30 حرفًا",
+    "password_length": "يجب أن تكون كلمة المرور بين 3 و30 حرفًا",
+    "email_or_phone_already_rigistered": "هذا البريد الإلكتروني أو الرقم مسجّل مسبقًا!",
+    "email_or_password_incorrect": "البريد الإلكتروني أو كلمة المرور غير صحيحة!",
+    "access_denied": "تم رفض الوصول. يرجى تسجيل الدخول مرة أخرى.",
+    "this_account_is_banned_until": "هذا الحساب محظور حتى: ",
+    "enter_verification_code": "أدخل رمز التحقق المُرسل إلى بريدك الإلكتروني",
+    "verification_code_mismatch": "رمز التحقق غير صحيح",
+    "try_again_later": "يرجى الانتظار دقيقة واحدة قبل طلب رمز تحقق جديد."
+  }
+}
